@@ -3,51 +3,38 @@
 **The British College Nepal (Leeds Beckett University) · Sudan Pudasaini**
 
 ```
-Progress: [██████░░░░░░░░░░░░] Step 1 of 3 (In Progress)
+Progress: [████████████░░░░░░] Step 2 of 3 (In Progress)
 ```
 
 ---
 
-> [!IMPORTANT]
-> ### 🏷️ Repository Creation & Naming Convention
-> 1. Click **"Use this template"** ➡️ **"Create a new repository"**.
-> 2. **Owner:** **`The-British-College-Nepal`** (or your own GitHub account).
-> 3. **Repository Name:**
->    ```text
->    <your-name>-ccd-2026-week9-exercise
->    ```
-> 4. **Visibility:** **Public** → click **"Create repository"**, then clone:
->    ```bash
->    git clone https://github.com/The-British-College-Nepal/<your-name>-ccd-2026-week9-exercise.git
->    cd <your-name>-ccd-2026-week9-exercise
->    ```
+## 🎉 Step 1 Complete! Now Implement the API Gateway `lambda_handler`
 
 ---
 
-## 🎯 Lab Overview
-In this **FaaS (Function-as-a-Service)** lab, you will build a pure-Python **AWS Lambda** calculator function, handle **Amazon API Gateway** `GET` (query & path params) and `POST` (JSON body) events, and deploy it live on AWS with zero servers to manage.
+## 📝 Step 2: Parse API Gateway Events (`GET` Query, `POST` JSON, `GET` Path)
 
----
-
-## 📝 Step 1: Implement Core Serverless Calculator Logic
-
-1. Run `./start_exercise.sh` (or create branch `feature/step1-lambda-logic`).
-2. Open [`lambda_function.py`](lambda_function.py) and implement `calculate(a: float, b: float, op: str) -> float`:
-   * `"add"` → `a + b`
-   * `"sub"` or `"subtract"` → `a - b`
-   * `"mul"` or `"multiply"` → `a * b`
-   * `"div"` or `"divide"` → `a / b` (raise `ValueError("Cannot divide by zero")` when `b == 0`)
-   * Any other `op` → raise `ValueError(f"Unsupported operation: {op}")`
-3. **Test locally with `pytest`:**
+1. Pull `main` and create your Step 2 branch:
    ```bash
-   pytest tests/test_step1_operations.py
+   git pull origin main
+   git checkout -b feature/step2-api-gateway
    ```
-4. **Commit, Merge to `main` & Push:**
+2. Inspect the 3 sample payloads in [`events/`](events/): `get_query.json`, `post_body.json`, and `get_path.json`.
+3. Update `lambda_handler(event, context)` in [`lambda_function.py`](lambda_function.py) so it:
+   * Extracts `a`, `b`, and `op` from `event.get("queryStringParameters")`, OR `json.loads(event["body"])` (when `body` is present), OR `event.get("pathParameters")`.
+   * Converts `a` and `b` to `float` and calls `calculate(a, b, op)`.
+   * Returns `{"statusCode": 200, "headers": {"Content-Type": "application/json"}, "body": json.dumps({"a": a, "b": b, "op": op, "result": result})}`.
+   * Returns `statusCode: 400` with `{"error": "..."}` JSON on missing parameters, non-numeric values, or `ValueError`.
+4. **Run the full test suite:**
+   ```bash
+   pytest
+   ```
+5. **Commit, Merge to `main` & Push:**
    ```bash
    git add lambda_function.py
-   git commit -m "feat(step1): implement Lambda calculate() arithmetic operations"
+   git commit -m "feat(step2): implement API Gateway proxy handler in Lambda"
    git checkout main
-   git merge feature/step1-lambda-logic
+   git merge feature/step2-api-gateway
    git push origin main
    ```
-5. Pull `main` after Actions passes to unlock **Step 2**!
+6. Pull `main` after Actions passes to unlock **Step 3 (AWS Lambda + API Gateway)**!
