@@ -1,0 +1,8 @@
+{
+  "httpMethod": "GET",
+  "queryStringParameters": {
+    "a": "12",
+    "b": "8",
+    "op": "add"
+  }
+}
