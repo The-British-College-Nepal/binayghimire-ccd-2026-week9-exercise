@@ -3,38 +3,41 @@
 **The British College Nepal (Leeds Beckett University) · Sudan Pudasaini**
 
 ```
-Progress: [████████████░░░░░░] Step 2 of 3 (In Progress)
+Progress: [██████████████████] Step 3 of 3 (Final Step)
 ```
 
 ---
 
-## 🎉 Step 1 Complete! Now Implement the API Gateway `lambda_handler`
+## 🚀 Step 3: Deploy to AWS Lambda & Expose via Amazon API Gateway
 
----
+### 1. Create the Lambda Function
+1. **AWS Console → Lambda → Create function** → **Author from scratch**.
+2. **Function name:** `ccd-calculator-lambda` · **Runtime:** `Python 3.12`.
+3. Paste `lambda_function.py` into the Code tab and click **Deploy**.
+4. Test in the Lambda Console using the JSON from `events/get_query.json` and `events/post_body.json`.
 
-## 📝 Step 2: Parse API Gateway Events (`GET` Query, `POST` JSON, `GET` Path)
-
-1. Pull `main` and create your Step 2 branch:
+### 2. Create Amazon API Gateway Routes
+1. Open **AWS Console → API Gateway → Create API → HTTP API** (or REST API).
+2. Add integration → **Lambda** → select `ccd-calculator-lambda`.
+3. Configure routes:
+   * `GET /calc`
+   * `POST /calc`
+   * `GET /{op}/{a}/{b}`
+4. Deploy and copy your **Invoke URL**, then test live with `curl` or Postman:
    ```bash
-   git pull origin main
-   git checkout -b feature/step2-api-gateway
+   curl "https://<API_ID>.execute-api.<REGION>.amazonaws.com/calc?a=12&b=8&op=add"
+   curl -X POST "https://<API_ID>.execute-api.<REGION>.amazonaws.com/calc" \
+     -H "Content-Type: application/json" -d '{"a": 15, "b": 3, "op": "div"}'
+   curl "https://<API_ID>.execute-api.<REGION>.amazonaws.com/mul/6/7"
    ```
-2. Inspect the 3 sample payloads in [`events/`](events/): `get_query.json`, `post_body.json`, and `get_path.json`.
-3. Update `lambda_handler(event, context)` in [`lambda_function.py`](lambda_function.py) so it:
-   * Extracts `a`, `b`, and `op` from `event.get("queryStringParameters")`, OR `json.loads(event["body"])` (when `body` is present), OR `event.get("pathParameters")`.
-   * Converts `a` and `b` to `float` and calls `calculate(a, b, op)`.
-   * Returns `{"statusCode": 200, "headers": {"Content-Type": "application/json"}, "body": json.dumps({"a": a, "b": b, "op": op, "result": result})}`.
-   * Returns `statusCode: 400` with `{"error": "..."}` JSON on missing parameters, non-numeric values, or `ValueError`.
-4. **Run the full test suite:**
+5. **Clean up:** Delete the API Gateway API and the Lambda function when done.
+
+### 3. Record Evidence & Push
+1. Fill out every `TODO` in [`AWS_DEPLOYMENT.md`](AWS_DEPLOYMENT.md).
+2. Commit and push to `main`:
    ```bash
-   pytest
-   ```
-5. **Commit, Merge to `main` & Push:**
-   ```bash
-   git add lambda_function.py
-   git commit -m "feat(step2): implement API Gateway proxy handler in Lambda"
-   git checkout main
-   git merge feature/step2-api-gateway
+   git add AWS_DEPLOYMENT.md
+   git commit -m "docs(step3): add Week 9 AWS Lambda & API Gateway evidence"
    git push origin main
    ```
-6. Pull `main` after Actions passes to unlock **Step 3 (AWS Lambda + API Gateway)**!
+3. Pull `main` when Actions completes!
