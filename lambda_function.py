@@ -3,14 +3,27 @@ import json
 
 def calculate(a: float, b: float, op: str) -> float:
     """
-    TODO (Step 1): Implement arithmetic operations:
+    Implement arithmetic operations:
     - "add" -> a + b
     - "sub" or "subtract" -> a - b
     - "mul" or "multiply" -> a * b
     - "div" or "divide" -> a / b (raise ValueError("Cannot divide by zero") if b == 0)
     Raise ValueError(f"Unsupported operation: {op}") for unknown operations.
     """
-    raise NotImplementedError("TODO: implement calculate(a, b, op)")
+    op_normalised = str(op).strip().lower()
+
+    if op_normalised == "add":
+        return a + b
+    if op_normalised in ("sub", "subtract"):
+        return a - b
+    if op_normalised in ("mul", "multiply"):
+        return a * b
+    if op_normalised in ("div", "divide"):
+        if b == 0:
+            raise ValueError("Cannot divide by zero")
+        return a / b
+
+    raise ValueError(f"Unsupported operation: {op}")
 
 
 def lambda_handler(event, context):
