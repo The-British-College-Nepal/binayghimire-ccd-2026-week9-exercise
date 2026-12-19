@@ -25,7 +25,7 @@ fi
 
 # 1. API Gateway HTTP API (deleting it also removes routes, integration, $default stage).
 API_ID=$("${AWS_CLI[@]}" apigatewayv2 get-apis \
-  --query "items[?name=='$API_NAME'].id | [0]" --output text)
+  --query "Items[?Name=='$API_NAME'].ApiId | [0]" --output text)
 if [ "$API_ID" != "None" ] && [ -n "$API_ID" ]; then
   "${AWS_CLI[@]}" apigatewayv2 delete-api --api-id "$API_ID"
   echo "Deleted HTTP API $API_NAME ($API_ID)"

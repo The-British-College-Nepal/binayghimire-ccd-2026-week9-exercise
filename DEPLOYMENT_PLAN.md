@@ -4,9 +4,14 @@ This document describes exactly what will be created in AWS when the Week 9 serv
 
 > **At a glance**
 >
-> **Status:** Steps 1 and 2 complete and tested locally. Step 3 (AWS deployment) prepared but **not executed**.
->
-> **To approve:** confirm the region and account in [Proposed AWS setup](#proposed-aws-setup), then say "deploy" (and later "clean up").
+> **Status:** Approved and completed on 19 Dec 2026 — deployed in `ap-southeast-2`, tested live through API Gateway, evidence recorded in `AWS_DEPLOYMENT.md`, and all created resources deleted and verified gone. See [Outcome](#outcome-19-dec-2026).
+
+## Outcome (19 Dec 2026)
+
+- Deployed exactly the resources listed below. Two issues were found and fixed in the scripts during deployment: IAM role propagation delayed the first `create-function` call (the script now retries), and the HTTP API needed an explicit `$default` stage plus the correct `ApiId`/`Items`/`Name` query fields (all now fixed in `deploy_week9.sh` and `cleanup_week9.sh` and syntax-checked).
+- Live results: `GET /calc?a=12&b=8&op=add` → `20.0`; `POST /calc {"a":15,"b":3,"op":"div"}` → `5.0`; `GET /mul/6/7` → `42.0` (all HTTP 200); divide-by-zero → HTTP 400.
+- The Access Analyzer `validate-policy` check cannot validate a role trust policy (it reports `MISSING_RESOURCE`, because trust policies omit `Resource`); the standard Lambda service trust approved in this plan was manually reviewed instead. The attached permissions policy is the AWS-managed `AWSLambdaBasicExecutionRole`, not a generated policy.
+- Cleanup verified: `lambda get-function` → `ResourceNotFoundException`, API list empty, `iam get-role` → `NoSuchEntity`, log group gone, former invoke URL no longer resolves.
 
 ## What is already done locally
 

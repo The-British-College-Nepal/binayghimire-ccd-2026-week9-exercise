@@ -39,7 +39,7 @@ if "${AWS_CLI[@]}" iam get-role --role-name "$ROLE_NAME" >/dev/null 2>&1; then
   exit 1
 fi
 EXISTING_API=$("${AWS_CLI[@]}" apigatewayv2 get-apis \
-  --query "items[?name=='$API_NAME'].id | [0]" --output text)
+  --query "Items[?Name=='$API_NAME'].ApiId | [0]" --output text)
 if [ "$EXISTING_API" != "None" ] && [ -n "$EXISTING_API" ]; then
   echo "ERROR: HTTP API $API_NAME already exists ($EXISTING_API). Aborting." >&2
   exit 1
@@ -73,23 +73,33 @@ echo "Created IAM role: $ROLE_ARN"
   --role-name "$ROLE_NAME" \
   --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
-# IAM roles can take a few seconds to become usable by Lambda.
-for _ in $(seq 1 12); do
-  "${AWS_CLI[@]}" iam get-role --role-name "$ROLE_NAME" >/dev/null && break || sleep 5
+# IAM roles can take up to a minute to become assumable by Lambda ("The role
+# defined for the function cannot be assumed by Lambda" until propagation
+# finishes), and get-role succeeding does not mean the trust has propagated.
+# Retry create-function until the role is usable.
+FUNCTION_ARN=""
+for attempt in $(seq 1 12); do
+  if FUNCTION_ARN=$("${AWS_CLI[@]}" lambda create-function \
+    --function-name "$FUNCTION_NAME" \
+    --runtime python3.12 \
+    --role "$ROLE_ARN" \
+    --handler lambda_function.lambda_handler \
+    --zip-file "fileb://$PACKAGE" \
+    --memory-size 128 \
+    --timeout 10 \
+    --architectures x86_64 \
+    --description "CCD Week 9 serverless calculator" \
+    --query FunctionArn --output text 2>/dev/null); then
+    break
+  fi
+  echo "Attempt $attempt: role not yet assumable by Lambda; waiting 10s..."
+  FUNCTION_ARN=""
+  sleep 10
 done
-
-# --- 2. Lambda function: Python 3.12, 128 MB, 10 s timeout, x86_64, no VPC/secrets ---
-FUNCTION_ARN=$("${AWS_CLI[@]}" lambda create-function \
-  --function-name "$FUNCTION_NAME" \
-  --runtime python3.12 \
-  --role "$ROLE_ARN" \
-  --handler lambda_function.lambda_handler \
-  --zip-file "fileb://$PACKAGE" \
-  --memory-size 128 \
-  --timeout 10 \
-  --architectures x86_64 \
-  --description "CCD Week 9 serverless calculator" \
-  --query FunctionArn --output text)
+if [ -z "$FUNCTION_ARN" ]; then
+  echo "ERROR: Lambda function creation failed after retries (role propagation?)." >&2
+  exit 1
+fi
 echo "Created Lambda function: $FUNCTION_ARN"
 "${AWS_CLI[@]}" lambda wait function-active-v2 --function-name "$FUNCTION_NAME"
 
@@ -98,7 +108,7 @@ API_ID=$("${AWS_CLI[@]}" apigatewayv2 create-api \
   --name "$API_NAME" \
   --protocol-type HTTP \
   --description "CCD Week 9 serverless calculator API" \
-  --query Id --output text)
+  --query ApiId --output text)
 echo "Created HTTP API: $API_ID"
 
 INTEGRATION_ID=$("${AWS_CLI[@]}" apigatewayv2 create-integration \
@@ -116,6 +126,14 @@ for ROUTE in "GET /calc" "POST /calc" "GET /{op}/{a}/{b}"; do
     --target "integrations/$INTEGRATION_ID" >/dev/null
   echo "Created route: $ROUTE"
 done
+
+# An HTTP API created via the CLI has no stage until one is created; without
+# the $default stage every route returns 404. Auto-deploy publishes the routes.
+"${AWS_CLI[@]}" apigatewayv2 create-stage \
+  --api-id "$API_ID" \
+  --stage-name '$default' \
+  --auto-deploy >/dev/null
+echo "Created stage: \$default (auto-deploy)"
 
 # --- 4. Resource permission: API Gateway (this API only) may invoke this Lambda ---
 "${AWS_CLI[@]}" lambda add-permission \
